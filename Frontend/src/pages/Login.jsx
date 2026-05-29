@@ -11,6 +11,7 @@ function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [isMagicLink, setIsMagicLink] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
@@ -42,6 +43,7 @@ function Login() {
     }
 
     setError("");
+    setIsSubmitting(true);
 
     try {
       const { profile } = await login(email, password);
@@ -56,7 +58,7 @@ function Login() {
 
       if (profile.status === "rejected") {
         navigate("/not-approved");
-        return; // Navigation will happen, but just return to prevent further execution
+        return;
       }
 
       if (profile.role === "master_admin" && profile.status === "active") {
@@ -75,6 +77,8 @@ function Login() {
         errMsg = "Network Error: Failed to fetch. This usually happens if your browser's ad-blocker (like Brave Shields, uBlock Origin, etc.) is blocking Supabase requests. Please try disabling your ad-blocker for this site and refresh!";
       }
       setError(errMsg);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -86,6 +90,7 @@ function Login() {
     }
 
     setError("");
+    setIsSubmitting(true);
     try {
       await signInWithMagicLink(email);
       setMagicLinkSent(true);
@@ -96,14 +101,26 @@ function Login() {
         errMsg = "Network Error: Failed to fetch. This usually happens if your browser's ad-blocker (like Brave Shields, uBlock Origin, etc.) is blocking Supabase requests. Please try disabling your ad-blocker for this site and refresh!";
       }
       setError(errMsg);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
+  const [googleLoading, setGoogleLoading] = useState(false);
+
   const handleGoogleLogin = async () => {
+    setError("");
+    setGoogleLoading(true);
     try {
       await loginWithGoogle();
     } catch (err) {
       console.error("Google login failed", err.message);
+      let errMsg = err.message || "Google sign-in failed. Please try again.";
+      if (errMsg.toLowerCase().includes("failed to fetch")) {
+        errMsg = "Network Error: Failed to fetch. Please disable your ad-blocker for this site and try again.";
+      }
+      setError(errMsg);
+      setGoogleLoading(false);
     }
   };
 
@@ -121,7 +138,6 @@ function Login() {
             : 'linear-gradient(160deg, #f0fdf4 0%, #dcfce7 60%, #bbf7d0 100%)',
         }}
       >
-        {/* Radial glow */}
         <div
           className="absolute top-0 left-0 w-[600px] h-[600px] rounded-full pointer-events-none"
           style={{
@@ -130,7 +146,6 @@ function Login() {
         />
 
         <div className="relative z-10 max-w-lg">
-          {/* Logo / Icon */}
           <div
             className="p-3 rounded-2xl w-fit mb-8"
             style={{ background: 'rgba(34,160,69,0.08)', border: '1px solid #d1fae5' }}
@@ -138,7 +153,6 @@ function Login() {
             <BrainCircuit className="w-10 h-10" style={{ color: '#16a34a' }} />
           </div>
 
-          {/* Headline */}
           <h1
             style={{
               fontFamily: "'Syne', sans-serif",
@@ -154,12 +168,10 @@ function Login() {
             <span style={{ color: '#16a34a' }}>IT Support</span>
           </h1>
 
-          {/* Subtext */}
           <p style={{ color: isDark ? '#d1fae5' : '#374151', fontSize: '16px', lineHeight: 1.7, marginBottom: '32px' }}>
             Join thousands of IT teams using HelpDesk.ai to categorize, route, and resolve tickets instantly.
           </p>
 
-          {/* System Status Badge */}
           <div
             style={{
               background: '#ffffff',
@@ -193,7 +205,6 @@ function Login() {
         className="flex w-full lg:w-1/2 items-center justify-center p-6 relative"
         style={{ background: document.documentElement.classList.contains('dark') ? '#111827' : '#ffffff', borderLeft: '1px solid #f0fdf4' }}
       >
-        {/* Back Button */}
         <Link
           to="/"
           className="absolute top-8 left-8 flex items-center gap-2 transition-all group"
@@ -208,7 +219,6 @@ function Login() {
         </Link>
 
         <div className="w-full max-w-md mt-8 lg:mt-0" style={{ padding: '32px' }}>
-          {/* Header */}
           <div className="text-center" style={{ marginBottom: '40px' }}>
             <h2
               style={{
@@ -224,8 +234,6 @@ function Login() {
             </h2>
             <p style={{ color: '#6b7280', fontSize: '14px' }}>Please sign in to continue</p>
           </div>
-
-          {/* Role Toggle Removed */}
 
           {error && (
             <div className="mb-6 flex items-start gap-3" style={{ background: '#fef2f2', border: '1px solid #fee2e2', borderRadius: '12px', padding: '14px 16px' }}>
@@ -253,7 +261,6 @@ function Login() {
             </div>
           ) : (
             <form onSubmit={currentSubmitHandler} className="space-y-5">
-              {/* Email Field */}
               <div>
                 <label
                   className="block mb-2"
@@ -282,7 +289,6 @@ function Login() {
                 />
               </div>
 
-              {/* Password Field */}
               {!isMagicLink && (
                 <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
                   <div className="flex justify-between items-center mb-2">
@@ -334,10 +340,9 @@ function Login() {
                 </motion.div>
               )}
 
-              {/* Sign In Button */}
               <button
                 type="submit"
-                disabled={loading}
+                disabled={isSubmitting}
                 className="w-full flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed"
                 style={{
                   background: 'linear-gradient(135deg, #16a34a, #22c55e)',
@@ -354,14 +359,14 @@ function Login() {
                 onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 24px rgba(34,160,69,0.35)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(34,160,69,0.3)'; }}
               >
-                {loading && <Loader2 className="w-5 h-5 animate-spin" />}
-                {!loading && (isMagicLink ? "Send Magic Link" : "Sign In")}
+                {isSubmitting && <Loader2 className="w-5 h-5 animate-spin" />}
+                {!isSubmitting && (isMagicLink ? "Send Magic Link" : "Sign In")}
               </button>
 
               {/* Google Button */}
               <button
                 type="button"
-                disabled={loading}
+                disabled={loading || googleLoading}
                 onClick={handleGoogleLogin}
                 className="w-full flex items-center justify-center gap-3 transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed"
                 style={{
@@ -376,13 +381,13 @@ function Login() {
                   transition: 'all 0.2s',
                 }}
                 onMouseEnter={(e) => {
-                  if (!loading) {
+                  if (!loading && !googleLoading) {
                     e.currentTarget.style.background = isDark ? '#374151' : '#f9fafb';
                     e.currentTarget.style.borderColor = isDark ? '#4b5563' : '#d1d5db';
                   }
                 }}
                 onMouseLeave={(e) => {
-                  if (!loading) {
+                  if (!loading && !googleLoading) {
                     e.currentTarget.style.background = isDark ? '#1f2937' : '#ffffff';
                     e.currentTarget.style.borderColor = isDark ? '#374151' : '#e5e7eb';
                   }
@@ -394,7 +399,7 @@ function Login() {
                   <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
                   <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
                 </svg>
-                <span>Continue with Google</span>
+                <span>{googleLoading ? "Redirecting to Google..." : "Continue with Google"}</span>
               </button>
 
               {/* Divider */}
@@ -404,7 +409,6 @@ function Login() {
                 <div className="flex-grow" style={{ borderTop: '1px solid #e5e7eb' }}></div>
               </div>
 
-              {/* Magic Link Toggle */}
               <button
                 type="button"
                 onClick={() => { setIsMagicLink(!isMagicLink); setError(""); }}
@@ -426,7 +430,6 @@ function Login() {
                 {isMagicLink ? "Sign in with Password" : "Sign in with Magic Link"}
               </button>
 
-              {/* Create Account */}
               <p className="text-center" style={{ fontSize: '14px', color: '#6b7280', marginTop: '32px' }}>
                 Don't have an account?{" "}
                 <Link to="/signup" className="hover:underline transition-all" style={{ color: '#16a34a', fontWeight: 600 }}>
